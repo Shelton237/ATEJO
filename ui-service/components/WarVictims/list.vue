@@ -1,16 +1,6 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import type { Profile } from '~/model/types/Profile';
-
-function formatDate(dateString: string): string {
-  if (!dateString) return 'Date inconnue';
-  const date = new Date(dateString);
-  if (isNaN(date.getTime())) return 'Date invalide';
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${day}-${month}-${year}`;
-}
 
 const props = defineProps<{
   profiles: Profile[];
@@ -24,31 +14,42 @@ const activeTab = ref<'REJECTEE' | 'EN ATTENTE'>('REJECTEE');
 const refreshing = ref(false);
 const searchQuery = ref('');
 
-const rejectedProfiles = computed(() =>
-  props.profiles
-    .filter((profile) => !!profile.rejectionObservation)
-    .filter((profile) =>
-      profile.fullname.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      profile.profession?.toLowerCase().includes(searchQuery.value.toLowerCase())
-    )
-);
-
-const pendingProfiles = computed(() =>
-  props.profiles
-    .filter((profile) => !profile.rejectionObservation)
-    .filter((profile) =>
-      profile.fullname.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      profile.profession?.toLowerCase().includes(searchQuery.value.toLowerCase())
-    )
-);
-
+// Animated counters logic
+const animatedStats = ref({ total: 0, rejected: 0, pending: 0 });
 const stats = computed(() => ({
   total: props.profiles.length,
-  rejected: rejectedProfiles.value.length,
-  pending: pendingProfiles.value.length,
+  rejected: props.profiles.filter(p => !!p.rejectionObservation).length,
+  pending: props.profiles.filter(p => !p.rejectionObservation).length,
 }));
 
-const hasNoData = computed(() => !props.loading && props.profiles.length === 0);
+watch(stats, (newVal) => {
+  // Simple animation effect
+  const duration = 1000;
+  const start = performance.now();
+  const initial = { ...animatedStats.value };
+  
+  const animate = (time: number) => {
+    const progress = Math.min((time - start) / duration, 1);
+    animatedStats.value.total = Math.floor(initial.total + (newVal.total - initial.total) * progress);
+    animatedStats.value.rejected = Math.floor(initial.rejected + (newVal.rejected - initial.rejected) * progress);
+    animatedStats.value.pending = Math.floor(initial.pending + (newVal.pending - initial.pending) * progress);
+    if (progress < 1) requestAnimationFrame(animate);
+  };
+  requestAnimationFrame(animate);
+}, { deep: true, immediate: true });
+
+const filteredProfiles = computed(() => {
+  const source = activeTab.value === 'REJECTEE' 
+    ? props.profiles.filter(p => !!p.rejectionObservation)
+    : props.profiles.filter(p => !p.rejectionObservation);
+    
+  return source.filter(p => 
+    p.fullname.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+    (p.profession && p.profession.toLowerCase().includes(searchQuery.value.toLowerCase()))
+  );
+});
+
+const isVisible = computed(() => props.profiles.length > 0 || props.loading);
 
 async function refreshList() {
   if (refreshing.value) return;
@@ -59,202 +60,121 @@ async function refreshList() {
     refreshing.value = false;
   }
 }
+
+function formatDate(dateString: string): string {
+  if (!dateString) return 'Date inconnue';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('fr-FR');
+}
 </script>
 
 <template>
-  <div class="flex h-full w-full flex-col rounded-2xl border border-slate-100 bg-white/95 p-6 shadow-lg backdrop-blur">
-    <header class="space-y-3 border-b border-slate-100 pb-4">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p class="text-[0.65rem] uppercase tracking-[0.4em] text-slate-400">Pilotage</p>
-          <h3 class="text-2xl font-semibold text-slate-900">{{ title }}</h3>
-          <p class="text-sm text-slate-500">Aperçu instantané des profils récemment créés ou rejetés.</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <NuxtLink to="/help" class="btn btn-sm btn-ghost text-slate-500 hover:text-default">
-            <IconHelp class="h-4 w-4" />
-            Aide
-          </NuxtLink>
-          <button
-            class="btn btn-sm btn-primary"
+  <transition
+    enter-active-class="transition duration-500 ease-out"
+    enter-from-class="transform translate-x-10 opacity-0"
+    enter-to-class="transform translate-x-0 opacity-100"
+    leave-active-class="transition duration-300 ease-in"
+    leave-from-class="transform translate-x-0 opacity-100"
+    leave-to-class="transform translate-x-10 opacity-0"
+  >
+    <div v-if="isVisible" class="flex flex-col h-full rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden font-sans">
+      <header class="bg-slate-50 p-5 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-bold text-[#1a2d4a]">{{ title }}</h3>
+          <button 
+            @click="refreshList" 
             :disabled="refreshing || loading"
-            @click="refreshList"
+            class="btn btn-xs btn-outline border-slate-300 text-slate-600 hover:bg-[#1a2d4a] hover:text-white"
           >
-            <span v-if="refreshing || loading" class="loading loading-spinner loading-xs mr-1"></span>
+            <span v-if="refreshing || loading" class="loading loading-spinner loading-xs"></span>
+            <i v-else class="fas fa-sync-alt mr-1"></i>
             Actualiser
           </button>
         </div>
-      </div>
-      <div class="flex flex-wrap gap-3 text-xs font-semibold text-slate-600">
-        <span class="stat-chip">
-          Total
-          <strong>{{ stats.total }}</strong>
-        </span>
-        <span class="stat-chip stat-chip--success">
-          Validation en cours
-          <strong>{{ stats.pending }}</strong>
-        </span>
-        <span class="stat-chip stat-chip--danger">
-          Rejetées
-          <strong>{{ stats.rejected }}</strong>
-        </span>
-      </div>
-    </header>
-
-    <div class="mt-4">
-      <label class="text-xs uppercase tracking-[0.3em] text-slate-400">Rechercher</label>
-      <div class="mt-2 relative">
-        <input
-          type="text"
-          v-model="searchQuery"
-          placeholder="Nom, corps, grade..."
-          class="search-input"
-        />
-        <span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-4.35-4.35M10 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z" />
-          </svg>
-        </span>
-      </div>
-    </div>
-
-    <div class="mt-4 flex flex-wrap gap-2">
-      <button
-        class="pill-button"
-        :class="{ 'pill-button--active': activeTab === 'REJECTEE' }"
-        @click="activeTab = 'REJECTEE'"
-      >
-        Rejetées ({{ rejectedProfiles.length }})
-      </button>
-      <button
-        class="pill-button"
-        :class="{ 'pill-button--active': activeTab === 'EN ATTENTE' }"
-        @click="activeTab = 'EN ATTENTE'"
-      >
-        Validation en cours ({{ pendingProfiles.length }})
-      </button>
-    </div>
-
-    <div class="mt-5 flex-1">
-      <div v-if="loading" class="flex h-48 items-center justify-center text-slate-400">
-        <span class="loading loading-bars loading-lg mr-3"></span> Chargement des profils...
-      </div>
-
-      <div v-else-if="hasNoData" class="flex h-48 flex-col items-center justify-center text-center text-slate-400">
-        <p class="text-base font-medium">Aucun dossier enregistré pour le moment.</p>
-        <p class="text-sm">Les derniers ajouts s’afficheront automatiquement ici après création.</p>
-      </div>
-
-      <div
-        v-else
-        class="slim-scrollbar space-y-4 overflow-y-auto pr-1 max-h-[28rem]"
-      >
-        <article
-          v-for="(profile, index) in activeTab === 'REJECTEE' ? rejectedProfiles : pendingProfiles"
-          :key="profile.id || index"
-          class="rounded-2xl border border-slate-100 bg-slate-50/60 p-4 shadow-sm transition hover:border-default/50 hover:bg-white"
-        >
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-white text-base font-semibold text-default uppercase">
-              {{ (profile.fullname ?? '').split(' ').map(part => part.charAt(0)).join('').slice(0, 2) }}
-            </div>
-            <div class="flex-1 min-w-[180px]">
-              <p class="text-base font-semibold text-slate-900 truncate">{{ profile.fullname }}</p>
-              <p class="text-sm text-slate-500">
-                {{ profile.profession || 'Corps non renseigné' }}
-                <span class="mx-2 text-slate-300">•</span>
-                {{ formatDate(profile.birthDate) || 'Date inconnue' }}
-              </p>
-              <p v-if="profile.phoneNumber" class="text-xs text-slate-400">
-                {{ profile.phoneNumber }}
-              </p>
-            </div>
-            <span
-              class="rounded-full px-3 py-1 text-xs font-semibold"
-              :class="activeTab === 'REJECTEE' ? 'bg-rose-100 text-rose-600' : 'bg-emerald-100 text-emerald-600'"
-            >
-              {{ activeTab === 'REJECTEE' ? 'Rejetée' : 'En validation' }}
-            </span>
-            <NuxtLink
-              :to="`${url}${profile.id}`"
-              class="btn btn-sm btn-outline border-default/40 text-default hover:bg-default hover:text-white"
-            >
-              Modifier
-            </NuxtLink>
+        
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white p-2 rounded-lg border border-slate-200 text-center shadow-sm">
+            <p class="text-[10px] uppercase text-slate-400 font-bold">Total</p>
+            <p class="text-xl font-bold text-[#1a2d4a] transition-all">{{ animatedStats.total }}</p>
           </div>
-          <p class="mt-3 text-sm text-slate-600 break-words">
-            <strong>Note :</strong>
-            {{ profile.rejectionObservation || 'Pas d’observation renseignée.' }}
-          </p>
-        </article>
+          <div class="bg-emerald-50 p-2 rounded-lg border border-emerald-100 text-center shadow-sm">
+            <p class="text-[10px] uppercase text-emerald-500 font-bold">En cours</p>
+            <p class="text-xl font-bold text-emerald-600">{{ animatedStats.pending }}</p>
+          </div>
+          <div class="bg-rose-50 p-2 rounded-lg border border-rose-100 text-center shadow-sm">
+            <p class="text-[10px] uppercase text-rose-500 font-bold">Rejetés</p>
+            <p class="text-xl font-bold text-rose-600">{{ animatedStats.rejected }}</p>
+          </div>
+        </div>
+      </header>
+
+      <div class="p-4 flex-1 flex flex-col space-y-4">
+        <div class="relative">
+          <input 
+            type="text" 
+            v-model="searchQuery" 
+            placeholder="Rechercher un dossier..." 
+            class="w-full pl-9 pr-4 py-2 bg-slate-100 border-none rounded-xl text-sm focus:ring-2 focus:ring-[#1a2d4a]/20 transition-all font-medium"
+          />
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+        </div>
+
+        <div class="flex p-1 bg-slate-100 rounded-xl">
+          <button 
+            v-for="tab in ['REJECTEE', 'EN ATTENTE']" 
+            :key="tab"
+            @click="activeTab = tab"
+            class="flex-1 py-1.5 text-xs font-bold rounded-lg transition-all"
+            :class="activeTab === tab ? 'bg-white text-[#1a2d4a] shadow-sm' : 'text-slate-500 hover:text-slate-700'"
+          >
+            {{ tab === 'REJECTEE' ? 'Rejetés' : 'En attente' }}
+          </button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto pr-1 space-y-3 slim-scrollbar max-h-[400px]">
+          <div v-if="loading" class="py-10 text-center">
+            <span class="loading loading-spinner text-[#1a2d4a]"></span>
+          </div>
+          
+          <template v-else>
+            <transition-group name="list" tag="div" class="space-y-3">
+              <div 
+                v-for="profile in filteredProfiles" 
+                :key="profile.id"
+                class="group p-3 rounded-xl border border-slate-100 bg-slate-50 hover:bg-white hover:border-[#1a2d4a]/30 hover:shadow-md transition-all cursor-pointer"
+                @click="$router.push(`${url}${profile.id}`)"
+              >
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-full bg-[#1a2d4a] text-white flex items-center justify-center text-xs font-bold">
+                    {{ profile.fullname.charAt(0) }}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-sm font-bold text-slate-800 truncate">{{ profile.fullname }}</p>
+                    <p class="text-[11px] text-slate-500 font-medium italic">{{ formatDate(profile.birthDate) }}</p>
+                  </div>
+                  <i class="fas fa-chevron-right text-slate-300 group-hover:text-[#1a2d4a] transition-colors"></i>
+                </div>
+                <div v-if="activeTab === 'REJECTEE' && profile.rejectionObservation" class="mt-2 p-2 bg-rose-50 rounded-lg text-[10px] text-rose-700 border border-rose-100 line-clamp-2">
+                  {{ profile.rejectionObservation }}
+                </div>
+              </div>
+            </transition-group>
+            
+            <div v-if="filteredProfiles.length === 0" class="py-10 text-center text-slate-400 flex flex-col items-center">
+              <i class="fas fa-folder-open text-3xl mb-2 opacity-20"></i>
+              <p class="text-xs font-medium">Aucun résultat trouvé</p>
+            </div>
+          </template>
+        </div>
       </div>
     </div>
-  </div>
+  </transition>
 </template>
 
 <style scoped>
-.pill-button {
-  border: 1px solid #e5e7eb;
-  border-radius: 9999px;
-  padding: 0.375rem 1rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: #64748b;
-  transition: all 0.2s ease;
-}
+.slim-scrollbar::-webkit-scrollbar { width: 4px; }
+.slim-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 
-.pill-button--active {
-  border-color: rgba(77, 96, 121, 0.6);
-  background-color: rgba(77, 96, 121, 0.1);
-  color: #4d6079;
-}
-
-.stat-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  border-radius: 9999px;
-  border: 1px solid #e5e7eb;
-  padding: 0.25rem 0.75rem;
-}
-
-.stat-chip--success {
-  border-color: #a7f3d0;
-  background-color: #ecfdf5;
-  color: #047857;
-}
-
-.stat-chip--danger {
-  border-color: #fecdd3;
-  background-color: #fff1f2;
-  color: #be123c;
-}
-
-.search-input {
-  width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid #e5e7eb;
-  background-color: rgba(255, 255, 255, 0.8);
-  padding: 0.625rem 1rem;
-  font-size: 0.875rem;
-  color: #475569;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.search-input:focus {
-  border-color: #4d6079;
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(77, 96, 121, 0.2);
-}
-
-.slim-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-.slim-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.4);
-  border-radius: 999px;
-}
-.slim-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
+.list-enter-active, .list-leave-active { transition: all 0.3s ease; }
+.list-enter-from, .list-leave-to { opacity: 0; transform: translateY(10px); }
 </style>

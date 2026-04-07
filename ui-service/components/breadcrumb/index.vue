@@ -1,10 +1,17 @@
 <template>
-    <div class="mb-5 mt-10">
-      <h3 class="text-5xl font-medium font-genesize">{{ title }}</h3>
-      <div class="flex italic text-sm">
-        <NuxtLink v-for="(link, index) in links" :key="index" :to="link.path" 
-                  :class="link.class">{{ link.label }}</NuxtLink>
-      </div>
+    <div class="mb-5 mt-4">
+      <h3 class="text-3xl font-bold font-sans text-[#1a2d4a]">{{ title }}</h3>
+      <nav class="flex text-sm space-x-2 mt-1">
+        <template v-for="(link, index) in links" :key="index">
+          <NuxtLink 
+            v-if="link.path !== '#' && index < links.length - 1" 
+            :to="link.path" 
+            class="hover:underline transition-all opacity-70 hover:opacity-100"
+          >{{ link.label }}</NuxtLink>
+          <span v-else class="font-semibold text-[#1a2d4a]">{{ link.label }}</span>
+          <span v-if="index < links.length - 1" class="opacity-50 mx-2">/</span>
+        </template>
+      </nav>
     </div>
   </template>
   

@@ -20,6 +20,7 @@ export default {
             'logo-2': "url('/assets/images/logo-2.svg')",
         },
         fontFamily: {
+            sans: ['Inter', 'Roboto', 'sans-serif'],
             genesize: ['Genesize Grotesk', 'sans-serif']
         },
         colors: {
@@ -38,7 +39,7 @@ export default {
                 light: '#F7F8F8',
                 dark: '#E4E7EB',
             },
-            'deep-blue': '#0D2C41',
+            'deep-blue': '#1a2d4a',
         },
     },
 
@@ -48,10 +49,11 @@ export default {
         themes: [
             {
                 'atejo-theme': {
-                    primary: '#00A500',
+                    primary: '#1a2d4a',
+                    success: '#00A500',
                     error: colors.red["600"],
-                    "--rounded-box": "0.5rem",
-                    "--rounded-btn": "0.35rem",
+                    "--rounded-box": "1rem",
+                    "--rounded-btn": "0.75rem",
                 }
             }
         ],

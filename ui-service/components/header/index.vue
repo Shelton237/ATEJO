@@ -1,5 +1,5 @@
 <template>
-  <div class="md:h-24 py-4 bg-deep-blue text-white font-genesize md:fixed z-50 inset-x-0 top-0">
+  <div class="md:h-20 py-4 bg-[#1a2d4a] text-white font-sans sticky z-50 inset-x-0 top-0 shadow-lg border-b border-white/10">
     <div class="container flex flex-col md:flex-row md:justify-between gap-4">
       <!-- Logo and Title -->
       <div class="flex items-center flex-col md:flex-row md:gap-4">
@@ -10,34 +10,38 @@
       </div>
       
       <!-- Navigation Links -->
-      <div class="flex items-center justify-center text-zinc-400 text-4xl md:text-5xl gap-3 md:gap-4">
+      <div class="flex items-center justify-center text-zinc-400 text-sm md:text-base gap-3 md:gap-4 font-medium uppercase tracking-wider">
         <NuxtLink 
           to="/dashboard/veterans" 
-          class="lg:hover:text-white lg:hover:underline" 
+          class="lg:hover:text-white lg:hover:underline tooltip tooltip-bottom" 
+          data-tip="AC"
           :class="{ 'text-white underline': isActiveRoute('/dashboard/veterans') }"
         >
-          AC
+          ANCIEN COMBATTANT
         </NuxtLink>
         <NuxtLink 
           to="/dashboard/death-in-operations" 
-          class="lg:hover:text-white lg:hover:underline" 
+          class="lg:hover:text-white lg:hover:underline tooltip tooltip-bottom"
+          data-tip="MO"
           :class="{ 'text-white underline': isActiveRoute('/dashboard/death-in-operations') }"
         >
-          MO
+          MORT EN OPÉRATIONS
         </NuxtLink>
         <NuxtLink 
           to="/dashboard/war-victims" 
-          class="lg:hover:text-white lg:hover:underline" 
+          class="lg:hover:text-white lg:hover:underline tooltip tooltip-bottom"
+          data-tip="VG"
           :class="{ 'text-white underline': isActiveRoute('/dashboard/war-victims') }"
         >
-          VG
+          VICTIME DE GUERRE
         </NuxtLink>
         <NuxtLink 
           to="/dashboard/deceased" 
-          class="lg:hover:text-white lg:hover:underline" 
+          class="lg:hover:text-white lg:hover:underline tooltip tooltip-bottom"
+          data-tip="DD"
           :class="{ 'text-white underline': isActiveRoute('/dashboard/deceased') }"
         >
-          DD
+          DÉCÉDÉS
         </NuxtLink>
       </div>
       

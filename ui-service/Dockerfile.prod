@@ -6,10 +6,9 @@ WORKDIR /app
 # Copier les fichiers de dépendances uniquement pour optimiser le cache Docker
 COPY package.json package-lock.json ./
 
-# Désactiver les dépendances optionnelles (workaround rollup optional deps)
-ENV NPM_CONFIG_OPTIONAL=false
-
-# Installer les dépendances et forcer une version compatible d'esbuild
+# Supprimer le package-lock pour forcer l'installation de la dépendance optionnelle Linux de Rollup
+RUN rm -f package-lock.json
+# Installer les dépendances
 RUN npm install --no-audit --no-fund --loglevel=warn \
     && npm install esbuild@0.23.0 --save-dev --loglevel=warn \
     && npm rebuild --loglevel=warn || true
@@ -30,21 +29,21 @@ ENV REALM=${REALM}
 ENV CLIENT_ID=${CLIENT_ID}
 ENV CLIENT_SECRET=${CLIENT_SECRET}
 
+
 # Construire l'application (en mode production)
 RUN npm run build && npm run generate
 
 # Étape 2 : Utiliser Nginx pour servir l'application
 FROM nginx:alpine AS production-ui-service
 
-# Nettoyer le contenu par défaut de Nginx
 RUN rm -rf /usr/share/nginx/html/*
 
 # Copier les configurations de Nginx
 COPY nginx/nginx.conf /etc/nginx/nginx.conf
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
 
-# Copier les fichiers générés par la première étape
-COPY --from=ui-service /app/dist /usr/share/nginx/html
+# Copier les fichiers générés par la première étape (Nuxt 3 utilise .output/public)
+COPY --from=ui-service /app/.output/public /usr/share/nginx/html
 
 # Configurer les permissions pour nginx
 RUN chown -R nginx:nginx /usr/share/nginx/html && chmod -R 755 /usr/share/nginx/html
