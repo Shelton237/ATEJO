@@ -1,7 +1,8 @@
 #!/bin/bash
 set -e
 
-DOMAIN="atejo.diginova.cm"
+DOMAIN="atejo.sedcacvg"
+AUTH_DOMAIN="auth.sedcacvg"
 APP_DIR="/opt/atejo"
 REPO_URL="https://github.com/Shelton237/ATEJO.git"
 EMAIL="admin@diginova.cm"
@@ -36,14 +37,8 @@ echo "[4/7] Configuration Nginx (HTTP)..."
 cat > /etc/nginx/sites-available/atejo << 'NGINX_CONF'
 server {
     listen 80;
-    server_name atejo.diginova.cm;
+    server_name atejo.sedcacvg;
 
-    # Pour la vérification Certbot
-    location /.well-known/acme-challenge/ {
-        root /var/www/certbot;
-    }
-
-    # Redirection temporaire — sera remplacée par HTTPS après certbot
     location / {
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
@@ -52,7 +47,6 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Proxy API Gateway → port 8888
     location /api/ {
         proxy_pass http://127.0.0.1:8888/war-victims-service/api/;
         proxy_set_header Host $host;
@@ -61,14 +55,18 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 300s;
     }
+}
 
-    # Proxy Keycloak → port 8080
-    location /auth/ {
+server {
+    listen 80;
+    server_name auth.sedcacvg;
+
+    location / {
         proxy_pass http://127.0.0.1:8080/;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-Proto $scheme;
         proxy_buffer_size 128k;
         proxy_buffers 4 256k;
         proxy_busy_buffers_size 256k;
@@ -85,9 +83,7 @@ nginx -t && systemctl reload nginx
 echo "    ✓ Nginx configuré et rechargé"
 
 # ─── 5. Certificat SSL Let's Encrypt ──────────────────────────────────────
-echo "[5/7] Obtention du certificat SSL..."
-certbot --nginx -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --redirect
-echo "    ✓ Certificat SSL obtenu"
+echo "[5/7] Ignoré : Certbot est désactivé pour cet environnement local HTTP."
 
 # ─── 6. Build et démarrage des containers Docker ──────────────────────────
 echo "[6/7] Build et démarrage des services Docker..."

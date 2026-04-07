@@ -165,8 +165,8 @@ services:
       context: ./ui-service
       dockerfile: Dockerfile.prod
       args:
-        API_BACKEND_URL_DEFAULT: "https://atejo.diginova.cm/api"
-        API_KEYCLOAK_URL: "https://atejo.diginova.cm/auth"
+        API_BACKEND_URL_DEFAULT: "http://atejo.sedcacvg/api"
+        API_KEYCLOAK_URL: "http://auth.sedcacvg"
         REALM: "cacvg"
         CLIENT_ID: "atejo"
         CLIENT_SECRET: "${CLIENT_SECRET:-}"
