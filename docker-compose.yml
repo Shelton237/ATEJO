@@ -1,0 +1,10 @@
+services:
+  # Interface utilisateur
+  web-atejo:
+    build:
+      context: ./ui-service
+      dockerfile: Dockerfile.prod
+    container_name: ui-service
+    restart: always
+    ports:
+      - "5000:81" # Mappe le port 5000 de l'hôte au port 81 du conteneur

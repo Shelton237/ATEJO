@@ -1,0 +1,264 @@
+services:
+  # Base de données pour les services
+  postgres-acvg:
+    container_name: postgres-acvg
+    image: postgres
+    environment:
+      POSTGRES_DB: atejodb
+      POSTGRES_USER: admin_serv_acvg
+      POSTGRES_PASSWORD: Acvg@2024+
+      PGDATA: /data/postgres
+    volumes:
+      - postgres-acvg-data:/data/postgres
+      - ./sql/init-acvg.sql:/docker-entrypoint-initdb.d/init-acvg.sql
+    ports:
+      - "5431:5432"
+    restart: always
+    networks:
+      - atejo-network
+
+  # Base de données pour Keycloak
+  postgres-keycloak:
+    container_name: postgres-keycloak
+    image: postgres:16
+    environment:
+      POSTGRES_DB: keycloakdb
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: Keycloak@2024+
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - keycloak-data:/var/lib/postgresql/data
+      - ./sql/init-keycloak.sql:/docker-entrypoint-initdb.d/init-keycloak.sql
+    ports:
+      - "5433:5432"
+    restart: always
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+    networks:
+      - atejo-network
+
+  pgadmin:
+    container_name: pgadmin4
+    image: dpage/pgadmin4:6.13
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@sedcacvg.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    restart: always
+    depends_on:
+      postgres-keycloak:
+        condition: service_healthy
+      postgres-acvg:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://localhost:80 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - atejo-network
+
+  # Keycloak pour l'authentification
+  keycloak:
+    container_name: acvg-keycloak
+    image: quay.io/keycloak/keycloak:latest
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/keycloakdb
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: Keycloak@2024+
+    ports:
+      - "8080:8080"
+    restart: always
+    depends_on:
+      pgadmin:
+        condition: service_healthy
+    command:
+      - start-dev
+    volumes:
+      - ./keycloak-config:/opt/keycloak/data/import
+    networks:
+      - atejo-network
+
+  # Services de microservices Java
+  discovery-service:
+    build:
+      context: ./discovery-service
+      dockerfile: ${DOCKERFILE:-Dockerfile.dev}
+    container_name: discovery-service
+    ports:
+      - '8761:8761'
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8761/actuator/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - maven-repo:/root/.m2
+    depends_on:
+      - keycloak
+    networks:
+      - atejo-network
+
+  config-service:
+    build:
+      context: ./config-service
+      dockerfile: ${DOCKERFILE:-Dockerfile.dev}
+    container_name: config-service
+    ports:
+      - '9999:9999'
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:9999/actuator/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - SPRING_CLOUD_CONFIG_SERVER_GIT_URI=file:///config-repository
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - atejo-network
+    volumes:
+      # Montage du dépôt local dans le conteneur
+      - ./config-repository:/config-repository
+
+  gateway-service:
+    build:
+      context: ./gateway-service
+      dockerfile: ${DOCKERFILE:-Dockerfile.dev}
+    container_name: gateway-service
+    ports:
+      - '8888:8888'
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      # Auth: validate JWT via JWKs (issuer may be localhost on tokens)
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/cacvg/protocol/openid-connect/certs
+    depends_on:
+      config-service:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8888/actuator/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - atejo-network
+
+
+  # Nouveau service de gestion des Anciens Combattants
+  # veteran-management-service:
+  #   build:
+  #    context: ./veteran-service
+  #      dockerfile: ${DOCKERFILE:-Dockerfile.dev}
+  #    container_name: veteran-service
+  #    ports:
+  #    - '8083:8083'
+  #  depends_on:
+  #    - postgres-acvg
+  #  networks:
+  #    - atejo-network
+
+  # Nouveau service de gestion des Victimes de Guerre
+  war-victims-service:
+    build:
+      context: ./war-victims-service
+      dockerfile: ${DOCKERFILE:-Dockerfile.dev}
+    container_name: war-victims-service
+    ports:
+      - '8084:8084'
+    depends_on:
+      config-service:
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -f http://localhost:8084/actuator/health || exit 1" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - maven-repo:/root/.m2
+    networks:
+      - atejo-network
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-acvg:5432/atejodb?currentSchema=warvictims
+      - SPRING_DATASOURCE_USERNAME=admin_serv_acvg
+      - SPRING_DATASOURCE_PASSWORD=Acvg@2024+
+      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_JPA_SHOW_SQL=true
+      - SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - SPRING_PROFILES_ACTIVE=dev
+
+  # UI (Nuxt 3) en mode développement, conteneurisé
+  ui-service:
+    build:
+      context: ./ui-service
+      dockerfile: Dockerfile.dev
+    container_name: ui-service-dev
+    ports:
+      - "3000:3000"
+    environment:
+      - API_BACKEND_URL_DEFAULT=http://localhost:8084
+      - API_KEYCLOAK_URL=http://localhost:8080
+      - REALM=cacvg
+      - CLIENT_ID=atejo
+      - CLIENT_SECRET=${CLIENT_SECRET:-}
+    volumes:
+      - ./ui-service:/app
+      - /app/node_modules
+    depends_on:
+      - war-victims-service
+    networks:
+      - atejo-network
+
+  # Nouveau service de gestion des Morts en Opérations
+  # fallen-in-action-service:
+  #  build:
+  #    context: ./fallen-in-action-service
+  #    dockerfile: ${DOCKERFILE:-Dockerfile.dev}
+  #  container_name: fallen-in-action-service
+  #  ports:
+  #    - '8085:8085'
+  #  depends_on:
+  #    - postgres-acvg
+  #  networks:
+  #    - atejo-network
+
+  # Nouveau service de gestion des Défunts
+  #deceased-management-service:
+  #  build:
+  #    context: ./deceased-service
+  #    dockerfile: ${DOCKERFILE:-Dockerfile.dev}
+  #  container_name: deceased-service
+  #  ports:
+  #    - '8086:8086'
+  #  depends_on:
+  #    - veteran-management-service
+  #    - war-victims-service
+  #    - fallen-in-action-service
+  #  networks:
+  #    - atejo-network
+
+networks:
+  atejo-network:
+    driver: bridge
+
+volumes:
+  postgres-acvg-data:
+  keycloak-data:
+  pgadmin-data:
+  maven-repo:

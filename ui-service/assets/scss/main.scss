@@ -1,0 +1,38 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root:has(:is(.modal-open, .modal:target, .modal-toggle:checked + .modal, .modal[open])) {
+  scrollbar-gutter: initial;
+}
+
+@layer base {
+  @font-face {
+    font-family: "Genesize Grotesk";
+    font-style: normal;
+    font-weight: normal;
+    font-display: swap;
+    src: url("../fonts/GenesizeGroteskDemo.otf") format("opentype");
+  }
+
+  html, body {
+    font-family: 'DM Sans', sans-serif;
+    @apply selection:bg-primary selection:text-white text-default;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply min-h-11 h-11 text-base;
+
+    &-primary {
+      @apply text-white;
+    }
+  }
+
+  .container {
+    @apply mx-auto max-w-7xl w-[92%];
+  }
+}

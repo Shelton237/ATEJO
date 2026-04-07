@@ -1,0 +1,20 @@
+# Étape 1 : Construction de l'application pour le développement
+FROM node:18.20.0-alpine3.19 AS ui-service
+
+# Définir le répertoire de travail
+WORKDIR /app
+
+# Copier package.json et yarn.lock pour utiliser le cache Docker
+COPY package.json yarn.lock ./
+
+# Installer les dépendances, en utilisant le cache Docker si possible
+RUN yarn install --frozen-lockfile
+
+# Copier le reste du code de l'application
+COPY . .
+
+# Exposer le port utilisé par l'application
+EXPOSE 3000
+
+# Commande par défaut pour démarrer l'application en mode développement avec hot-reloading
+CMD ["yarn", "dev"]

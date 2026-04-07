@@ -1,0 +1,35 @@
+# Étape 1 : Construction de l'application
+FROM maven:3.8.1-openjdk-17-slim AS dev-build
+
+# Installer wget
+RUN apt-get update && apt-get install -y wget
+
+# Définir le répertoire de travail
+WORKDIR /app
+
+# Copier le fichier pom.xml et télécharger les dépendances
+COPY pom.xml .
+RUN mvn dependency:go-offline -B
+
+# Copier le code source
+COPY src ./src/
+
+# Spécifiez le volume pour monter le code source
+VOLUME /app/src
+
+# Packager l'application
+RUN mvn clean package -DskipTests
+
+# Utiliser une image de base OpenJDK 17 pour le runtime
+FROM openjdk:17-jdk-slim
+
+WORKDIR /app
+
+# Copier l'artefact généré
+COPY --from=dev-build /app/target/*.jar manage-service.jar
+
+# Exposer le port pour le débogage
+EXPOSE 8080
+
+# Spécifier la commande à exécuter au démarrage du conteneur
+CMD ["java", "-jar", "manage-service.jar", "-agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005"]

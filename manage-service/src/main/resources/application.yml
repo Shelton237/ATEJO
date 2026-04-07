@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: manage-service
+  main:
+    allow-bean-definition-overriding: true
+  config:
+    import: optional:configserver:${CONFIG_SERVICE_URL:http://localhost:9999}
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://localhost:5432/atejomanage?currentSchema=atejomanage
+    username: postgres
+    password: postgres
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: atejomanage
+    hibernate:
+      ddl-auto: update
+    generate-ddl: true
+    mvc:
+      pathmatch:
+        matching-strategy: ant-path-matcher
+  sql:
+    init:
+      mode: always # Ajoutez ici le mode d'initialisation SQL, par exemple 'always', 'never', 'embedded', etc.
+      platform: postgres
+
+logging:
+  file:
+    path: /atejomanage_logs
+  level:
+    org.springframework.security: DEBUG
+
+server:
+  port: 8085
+  ssl:
+    enabled: false
+    #    protocol: TLS
+    #    enabled-protocols: TLSv1.2
+    #    key-store: classpath:keystore.jks
+    #    key-store-password: admin123
+    #  port: 443
+    address: 0.0.0.0
+    port: 9001
+    error:
+      include-message: always
+app:
+  password:
+    reset:
+      token:
+        length: 24

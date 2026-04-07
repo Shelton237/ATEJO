@@ -1,0 +1,56 @@
+# Étape 1 : Construction de l'application
+FROM node:20-bullseye AS ui-service
+
+WORKDIR /app
+
+# Copier les fichiers de dépendances uniquement pour optimiser le cache Docker
+COPY package.json package-lock.json ./
+
+# Désactiver les dépendances optionnelles (workaround rollup optional deps)
+ENV NPM_CONFIG_OPTIONAL=false
+
+# Installer les dépendances et forcer une version compatible d'esbuild
+RUN npm install --no-audit --no-fund --loglevel=warn \
+    && npm install esbuild@0.23.0 --save-dev --loglevel=warn \
+    && npm rebuild --loglevel=warn || true
+
+# Copier le reste des fichiers de l'application
+COPY . .
+
+# Variables d'environnement pour la configuration Nuxt au build
+# Ces valeurs peuvent être surchargées via --build-arg depuis docker-compose
+ARG API_BACKEND_URL_DEFAULT
+ARG API_KEYCLOAK_URL
+ARG REALM
+ARG CLIENT_ID
+ARG CLIENT_SECRET
+ENV API_BACKEND_URL_DEFAULT=${API_BACKEND_URL_DEFAULT}
+ENV API_KEYCLOAK_URL=${API_KEYCLOAK_URL}
+ENV REALM=${REALM}
+ENV CLIENT_ID=${CLIENT_ID}
+ENV CLIENT_SECRET=${CLIENT_SECRET}
+
+# Construire l'application (en mode production)
+RUN npm run build && npm run generate
+
+# Étape 2 : Utiliser Nginx pour servir l'application
+FROM nginx:alpine AS production-ui-service
+
+# Nettoyer le contenu par défaut de Nginx
+RUN rm -rf /usr/share/nginx/html/*
+
+# Copier les configurations de Nginx
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
+COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+
+# Copier les fichiers générés par la première étape
+COPY --from=ui-service /app/dist /usr/share/nginx/html
+
+# Configurer les permissions pour nginx
+RUN chown -R nginx:nginx /usr/share/nginx/html && chmod -R 755 /usr/share/nginx/html
+
+# Exposer le port 80 pour servir l'application
+EXPOSE 80
+
+# Lancer Nginx
+CMD ["nginx", "-g", "daemon off;"]

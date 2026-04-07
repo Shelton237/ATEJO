@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: war-victims-service
+  main:
+    allow-bean-definition-overriding: true
+  config:
+    import: optional:configserver:${CONFIG_SERVICE_URL:http://localhost:9999}
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://postgres-acvg:5432/atejodb?currentSchema=warvictims
+    username: admin_serv_acvg
+    password: Acvg@2024+
+  jpa:
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        default_schema: warvictims
+    hibernate:
+      ddl-auto: update
+    generate-ddl: true
+    mvc:
+      pathmatch:
+        matching-strategy: ant-path-matcher
+  sql:
+    init:
+      mode: always # Ajoutez ici le mode d'initialisation SQL, par exemple 'always', 'never', 'embedded', etc.
+      platform: postgres
+
+logging:
+  file:
+    path: /warvictims_logs
+  level:
+    org.springframework.security: DEBUG
+
+server:
+  port: 8084
+  address: 0.0.0.0
+  error:
+    include-message: always
+  ssl:
+    enabled: false
+app:
+  password:
+    reset:
+      token:
+        length: 24

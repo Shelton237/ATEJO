@@ -1,0 +1,187 @@
+services:
+  # Base de données applicative
+  postgres-acvg:
+    container_name: postgres-acvg
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: atejodb
+      POSTGRES_USER: admin_serv_acvg
+      POSTGRES_PASSWORD: Acvg@2024+
+      PGDATA: /data/postgres
+    volumes:
+      - postgres-acvg-data:/data/postgres
+      - ./sql/init-acvg.sql:/docker-entrypoint-initdb.d/init-acvg.sql:ro
+    ports:
+      - "5431:5432"
+    networks:
+      - atejo-network
+
+  # Base de données Keycloak
+  postgres-keycloak:
+    container_name: postgres-keycloak
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloakdb
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: Keycloak@2024+
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - keycloak-data:/var/lib/postgresql/data
+      - ./sql/init-keycloak.sql:/docker-entrypoint-initdb.d/init-keycloak.sql:ro
+    ports:
+      - "5433:5432"
+    networks:
+      - atejo-network
+
+  # Administration PostgreSQL (optionnel en prod)
+  pgadmin:
+    container_name: pgadmin4
+    image: dpage/pgadmin4:6.13
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@sedcacvg.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      postgres-keycloak:
+        condition: service_started
+      postgres-acvg:
+        condition: service_started
+    networks:
+      - atejo-network
+
+  # Keycloak (auth locale, sans internet)
+  keycloak:
+    container_name: acvg-keycloak
+    image: quay.io/keycloak/keycloak:latest
+    restart: unless-stopped
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres-keycloak:5432/keycloakdb
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: Keycloak@2024+
+    command:
+      - start-dev
+      - "--import-realm"
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-keycloak:
+        condition: service_started
+    volumes:
+      - ./keycloak-config:/opt/keycloak/data/import:ro
+    networks:
+      - atejo-network
+
+  # Service de découverte (Eureka)
+  discovery-service:
+    build:
+      context: ./discovery-service
+      dockerfile: Dockerfile.prod
+    container_name: discovery-service
+    restart: unless-stopped
+    ports:
+      - "8761:8761"
+    networks:
+      - atejo-network
+
+  # Service de configuration (mode natif, dépôt local)
+  config-service:
+    build:
+      context: ./config-service
+      dockerfile: Dockerfile.prod
+    container_name: config-service
+    restart: unless-stopped
+    environment:
+      - SPRING_PROFILES_ACTIVE=native
+      - SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS=file:/config-repository
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+    ports:
+      - "9999:9999"
+    volumes:
+      - ./config-repository:/config-repository:ro
+    depends_on:
+      discovery-service:
+        condition: service_started
+    networks:
+      - atejo-network
+
+  # Passerelle (Gateway)
+  gateway-service:
+    build:
+      context: ./gateway-service
+      dockerfile: Dockerfile.prod
+    container_name: gateway-service
+    restart: unless-stopped
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      - GATEWAY_ALLOWED_ORIGINS=http://localhost
+    ports:
+      - "8888:8888"
+    depends_on:
+      config-service:
+        condition: service_started
+    networks:
+      - atejo-network
+
+  # Service métier Victimes de Guerre
+  war-victims-service:
+    image: atejo-war-victims-service:prod
+    container_name: war-victims-service
+    restart: unless-stopped
+    environment:
+      - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
+      - CONFIG_SERVICE_URL=http://config-service:9999
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-acvg:5432/atejodb?currentSchema=warvictims
+      - SPRING_DATASOURCE_USERNAME=admin_serv_acvg
+      - SPRING_DATASOURCE_PASSWORD=Acvg@2024+
+      - SPRING_DATASOURCE_DRIVER_CLASS_NAME=org.postgresql.Driver
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_JPA_SHOW_SQL=true
+      - SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT=org.hibernate.dialect.PostgreSQLDialect
+      - SPRING_PROFILES_ACTIVE=prod
+      - SERVER_PORT=8084
+    ports:
+      - "8084:8084"
+    depends_on:
+      config-service:
+        condition: service_started
+      postgres-acvg:
+        condition: service_started
+    networks:
+      - atejo-network
+
+  # UI (Nuxt statique servi par Nginx)
+  web-atejo:
+    build:
+      context: ./ui-service
+      dockerfile: Dockerfile.prod
+      args:
+        API_BACKEND_URL_DEFAULT: "https://atejo.diginova.cm/api"
+        API_KEYCLOAK_URL: "https://atejo.diginova.cm/auth"
+        REALM: "cacvg"
+        CLIENT_ID: "atejo"
+        CLIENT_SECRET: "${CLIENT_SECRET:-}"
+    container_name: ui-service
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    networks:
+      - atejo-network
+
+networks:
+  atejo-network:
+    driver: bridge
+
+volumes:
+  postgres-acvg-data:
+  keycloak-data:
+  pgadmin-data:

@@ -1,0 +1,14 @@
+FROM maven:3.9.6-eclipse-temurin-17 AS build
+
+WORKDIR /app
+
+VOLUME ["/root/.m2"]
+
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline
+
+COPY src ./src
+
+# Run the app in dev mode without OS package installs
+CMD ["mvn", "spring-boot:run"]
+

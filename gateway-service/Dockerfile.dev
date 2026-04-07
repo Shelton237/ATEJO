@@ -1,0 +1,30 @@
+# Use Maven to build the application
+FROM maven:3.9.6-eclipse-temurin-17 AS builder
+
+# Define the working directory
+WORKDIR /app
+
+# Copy the pom.xml file and download dependencies
+COPY pom.xml ./
+RUN mvn dependency:go-offline -B
+
+# Copy the rest of the application and build it
+COPY src ./src
+RUN mvn package -DskipTests
+
+# List files to verify the JAR name
+RUN ls -l target
+
+# Use JDK to run the application and install curl
+FROM eclipse-temurin:17-jre
+
+# Copy the artifact from the builder
+COPY --from=builder /app/target/*.jar /gateway-service.jar
+
+# No OS packages installed (avoid EOL apt repo issues)
+
+# Expose port 8888
+EXPOSE 8888
+
+# Command to run the application
+ENTRYPOINT ["java", "-jar", "/gateway-service.jar"]
