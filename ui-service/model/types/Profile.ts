@@ -20,17 +20,20 @@ export interface Profile {
     residenceRegion?: string;
     residenceOrigin?: string;
     residentialDepartment?: string;
-    retirementActNumber?: number;
+    retirementActNumber?: string;
     occupationOrReconversionActivity?: string;
     civilDiploma?: string;
     militaryDiploma?: string;
     campaignOrMilitaryOperation?: string;
+    healthStatus?: string;
     gender: "Masculin" | "Feminin";
     matricule?: string;
     username?: string;
     userFullname?: string;
     recordType: "VICTIME_DE_GUERRE" | "ANCIEN_COMBATTANT" | "MORT_EN_OPERATIONS";
     isDeath: boolean;
+    isSelected?: boolean;
+    rejectionObservation?: string;
     documents?: Attachment[];
 }
 
@@ -48,17 +51,20 @@ export class ProfileImplementation implements Profile {
     residenceRegion?: string;
     residenceOrigin?: string;
     residentialDepartment?: string;
-    retirementActNumber?: number;
+    retirementActNumber?: string;
     occupationOrReconversionActivity?: string;
     civilDiploma?: string;
     militaryDiploma?: string;
     campaignOrMilitaryOperation?: string;
+    healthStatus?: string;
     gender: "Masculin" | "Feminin";
     matricule?: string;
     username?: string;
     userFullname?: string;
     recordType: "VICTIME_DE_GUERRE" | "ANCIEN_COMBATTANT" | "MORT_EN_OPERATIONS";
     isDeath: boolean = false;
+    isSelected?: boolean;
+    rejectionObservation?: string;
     documents?: Attachment[];
 
     constructor(init: Omit<Profile, 'isDeath'> & { isDeath?: boolean }) {
