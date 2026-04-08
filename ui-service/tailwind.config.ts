@@ -29,6 +29,7 @@ export default {
             white: colors.white,
             black: colors.black,
             zinc: colors.zinc,
+            slate: colors.slate,
             red: colors.red,
             yellow: '#FFF6A4',
             main: '#00A500',
