@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -18,17 +18,27 @@
   }
 
   html, body {
-    font-family: 'DM Sans', sans-serif;
-    @apply selection:bg-primary selection:text-white text-default;
+    font-family: 'Inter', sans-serif;
+    @apply selection:bg-[#1a2d4a] selection:text-white text-slate-700;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  label, .form-label {
+    @apply text-sm font-bold text-slate-600 mb-1.5 block;
+    font-size: 14px !important; /* Enforce min 14px as requested */
+  }
+
+  h1, h2, h3, h4, .font-title {
+    @apply font-bold tracking-tight text-[#1a2d4a];
   }
 }
 
 @layer components {
   .btn {
-    @apply min-h-11 h-11 text-base;
+    @apply min-h-11 h-11 text-sm font-bold px-6 rounded-xl transition-all duration-200;
 
     &-primary {
-      @apply text-white;
+      @apply bg-[#1a2d4a] border-none text-white hover:bg-[#2a3d5a] shadow-lg shadow-[#1a2d4a]/20;
     }
   }
 

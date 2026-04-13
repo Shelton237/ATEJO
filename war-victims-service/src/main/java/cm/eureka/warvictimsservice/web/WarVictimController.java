@@ -41,9 +41,12 @@ public class WarVictimController {
         try {
             String fullname = warVictim.getFullname();
             String matricule = warVictim.getMatricule();
+            RecordType recordType = warVictim.getRecordType();
 
-            Optional<WarVictim> warVictimWithSameFullname = warVictimService.getWarVictimByFullname(fullname);
-            Optional<WarVictim> warVictimWithSameMatricule = warVictimService.getWarVictimByMatricule(matricule);
+            Optional<WarVictim> warVictimWithSameFullname = warVictimService.getWarVictimByFullnameAndRecordType(fullname, recordType);
+            Optional<WarVictim> warVictimWithSameMatricule = (matricule != null && !matricule.isBlank())
+                    ? warVictimService.getWarVictimByMatriculeAndRecordType(matricule, recordType)
+                    : Optional.empty();
 
             if (warVictimWithSameFullname.isPresent() || warVictimWithSameMatricule.isPresent()) {
                 return ResponseEntity.status(HttpStatus.SC_CONFLICT).body(
@@ -98,8 +101,12 @@ public class WarVictimController {
                 );
             }
 
-            // Mettre à jour et sauvegarder l'entité
+            // Préserver les champs internes non modifiables par l'agent
+            WarVictim existing = existingWarVictim.get();
             warVictim.setId(id);
+            warVictim.setIsSelected(existing.getIsSelected());
+            warVictim.setRejectionObservation(existing.getRejectionObservation());
+            warVictim.setDateOfRecord(existing.getDateOfRecord());
             WarVictim updatedWarVictim = warVictimService.saveWarVictim(warVictim);
 
             return ResponseEntity.ok(

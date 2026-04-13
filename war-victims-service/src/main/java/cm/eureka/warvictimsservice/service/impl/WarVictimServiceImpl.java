@@ -78,6 +78,16 @@ public class WarVictimServiceImpl implements WarVictimService {
     }
 
     @Override
+    public Optional<WarVictim> getWarVictimByFullnameAndRecordType(String fullname, RecordType recordType) {
+        return warVictimRepository.findByFullnameAndRecordType(fullname, recordType);
+    }
+
+    @Override
+    public Optional<WarVictim> getWarVictimByMatriculeAndRecordType(String matricule, RecordType recordType) {
+        return warVictimRepository.findByMatriculeAndRecordType(matricule, recordType);
+    }
+
+    @Override
     public Optional<WarVictim> getWarVictimByMatricule(String matricule) {
         return warVictimRepository.findByMatricule(matricule);
     }

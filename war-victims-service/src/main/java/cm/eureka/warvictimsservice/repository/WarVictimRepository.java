@@ -19,6 +19,10 @@ public interface WarVictimRepository extends JpaRepository<WarVictim, Long> {
     // Recherche d'une victime par matricule
     Optional<WarVictim> findByMatricule(String matricule);
 
+    // Vérification doublon dans une catégorie donnée
+    Optional<WarVictim> findByFullnameAndRecordType(String fullname, RecordType recordType);
+    Optional<WarVictim> findByMatriculeAndRecordType(String matricule, RecordType recordType);
+
     // Recherche de toutes les victimes décédées avec pagination
     Page<WarVictim> findByIsDeathTrueAndIsSelectedTrue(Pageable pageable);
 

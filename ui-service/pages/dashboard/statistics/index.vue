@@ -190,6 +190,32 @@ const userContributionBreakdown = computed(() => {
   }));
 });
 
+const GENDER_COLORS: Record<string, string> = {
+  Masculin: '#1a2d4a',
+  Féminin: '#4D6079',
+};
+
+const genderChartData = computed(() =>
+  genderBreakdown.value.map((g) => ({
+    label: g.label,
+    value: g.count,
+    color: GENDER_COLORS[g.label] ?? '#94a3b8',
+  }))
+);
+
+const regionChartData = computed(() =>
+  regionLeaders.value.map((r) => ({ label: r.region, count: r.count }))
+);
+
+const userContributionChartData = computed(() => {
+  const palette = ['#1a2d4a', '#4D6079', '#00A500', '#f59e0b', '#ef4444', '#8b5cf6'];
+  return userContributionBreakdown.value.map((item, i) => ({
+    label: item.label,
+    value: item.count,
+    color: palette[i % palette.length],
+  }));
+});
+
 // Initialisation
 onMounted(() => {
   const currentUser = JSON.parse(localStorage.getItem('CURRENT_USER') || '{}');
@@ -281,51 +307,17 @@ onMounted(() => {
             <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
               <div class="p-5 bg-white rounded-2xl border border-slate-100 shadow">
                 <h3 class="text-lg font-semibold text-slate-800 mb-4">Répartition par type de dossier</h3>
-                <div class="space-y-3">
-                  <div v-for="item in recordTypeBreakdown" :key="item.label">
-                    <div class="flex justify-between text-sm font-medium text-slate-600">
-                      <span>{{ item.label }}</span>
-                      <span>{{ item.count }}</span>
-                    </div>
-                    <div class="h-2 bg-slate-100 rounded-full overflow-hidden mt-1">
-                      <div class="h-full bg-default rounded-full" :style="{ width: `${item.percentage}%` }"></div>
-                    </div>
-                  </div>
-                </div>
+                <ChartsBarChart :data="recordTypeBreakdown" />
               </div>
 
               <div class="p-5 bg-white rounded-2xl border border-slate-100 shadow">
                 <h3 class="text-lg font-semibold text-slate-800 mb-4">Répartition par genre</h3>
-                <div class="flex flex-wrap gap-3">
-                  <div
-                    v-for="gender in genderBreakdown"
-                    :key="gender.label"
-                    class="px-4 py-3 rounded-2xl border border-slate-200 flex flex-col"
-                  >
-                    <span class="text-sm font-semibold text-slate-700">{{ gender.label }}</span>
-                    <span class="text-xl font-bold text-default">{{ gender.count }}</span>
-                    <span class="text-xs text-slate-500">{{ gender.percentage }}% du total</span>
-                  </div>
-                </div>
+                <ChartsDoughnutChart :data="genderChartData" />
               </div>
 
               <div class="p-5 bg-white rounded-2xl border border-slate-100 shadow">
                 <h3 class="text-lg font-semibold text-slate-800 mb-4">Top régions actives</h3>
-                <ul class="space-y-3">
-                  <li
-                    v-for="(region, index) in regionLeaders"
-                    :key="region.region"
-                    class="flex items-center justify-between text-sm"
-                  >
-                    <div class="flex items-center gap-3">
-                      <span class="w-6 h-6 rounded-full bg-default/10 text-default font-semibold flex items-center justify-center">
-                        {{ index + 1 }}
-                      </span>
-                      <span class="font-medium text-slate-700">{{ region.region }}</span>
-                    </div>
-                    <span class="font-semibold text-slate-900">{{ region.count }}</span>
-                  </li>
-                </ul>
+                <ChartsBarChart :data="regionChartData" color="#4D6079" />
               </div>
             </div>
           </div>
@@ -378,19 +370,7 @@ onMounted(() => {
             </div>
             <div v-if="userContributionBreakdown.length" class="space-y-3">
               <h4 class="text-sm font-semibold text-slate-600">Répartition par rubrique</h4>
-              <div
-                v-for="item in userContributionBreakdown"
-                :key="item.label"
-                class="bg-white border border-slate-100 rounded-xl p-3"
-              >
-                <div class="flex justify-between text-sm text-slate-600">
-                  <span>{{ item.label }}</span>
-                  <span>{{ item.count }}</span>
-                </div>
-                <div class="h-2 bg-slate-100 rounded-full mt-2 overflow-hidden">
-                  <div class="h-full bg-default rounded-full" :style="{ width: `${item.percentage}%` }"></div>
-                </div>
-              </div>
+              <ChartsDoughnutChart :data="userContributionChartData" />
             </div>
           </div>
         </div>

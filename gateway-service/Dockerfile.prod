@@ -1,8 +1,5 @@
 # Étape 1 : Construction de l'application
-FROM maven:3.8.1-openjdk-17-slim AS build
-
-# Installer wget
-RUN apt-get update && apt-get install -y wget
+FROM maven:3.9.6-eclipse-temurin-17 AS build
 
 # Définir le répertoire de travail
 WORKDIR /app
@@ -18,7 +15,7 @@ COPY src ./src/
 RUN mvn clean package -DskipTests
 
 # Étape 2 : Exécution de l'application
-FROM openjdk:17-jdk-slim
+FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 

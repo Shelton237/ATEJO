@@ -1,24 +1,29 @@
 <!-- File: components/FilterSidebar.vue -->
 <template>
     <transition name="slide-right">
+    <div v-if="isFilterMenuOpen">
+      <!-- Overlay clic-dehors -->
       <div
-        v-if="isFilterMenuOpen"
-        class="bg-white shadow-2xl px-10 py-5 fixed top-10 right-0 h-full transition-transform duration-300"
+        class="fixed inset-0 top-[80px] z-40 bg-black/20 backdrop-blur-[1px]"
+        @click="$emit('close')"
+      ></div>
+      <div
+        class="bg-white shadow-2xl px-10 py-5 fixed top-[80px] right-0 h-full transition-transform duration-300 z-50"
         :class="{
           'translate-x-full': !isFilterMenuOpen,
           'translate-x-0': isFilterMenuOpen,
         }"
         style="width: 32.2rem;"
       >
-        <div class="flex justify-end mb-10">
-          <NuxtLink to="/help" class="flex items-center gap-1 font-bold underline text-black">
-            <IconHelp />
-            <span>Aide</span>
-          </NuxtLink>
-        </div>
-        <div class="flex items-center justify-between mb-5">
-          <h3 class="font-genesize text-5xl">Options de filtrage </h3>
-          <img src="~/assets/images/logo-2-black.svg" alt="Logo ATEJO" />
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="font-genesize text-4xl">Options de filtrage</h3>
+          <button
+            @click="$emit('close')"
+            class="w-9 h-9 flex items-center justify-center rounded-xl border border-slate-200 text-slate-400 hover:border-slate-400 hover:text-slate-700 transition-all"
+            title="Fermer"
+          >
+            <i class="fas fa-times text-sm"></i>
+          </button>
         </div>
   
         <!-- FormKit form with multiple filters -->
@@ -62,9 +67,9 @@
                   <!-- Date de création -->
           <FormKit
             type="date"
-            name="deathDate"
+            name="dateOfRecord"
             label="Date de création"
-            v-model="searchFormDatas.dateOfRecord "
+            v-model="searchFormDatas.dateOfRecord"
             @input="$emit('update:searchFormDatas', searchFormDatas)"
             :classes="{wrapper:'flex gap-10 items-center', inner:'flex-[2]', label:'flex-[1]'}"
           />
@@ -85,7 +90,7 @@
             name="gender"
             v-model="searchFormDatas.gender"
             @input="$emit('update:searchFormDatas', searchFormDatas)"
-            :options="['Masculin','Feminin']"
+            :options="[{ label: 'Tous', value: '' }, { label: 'Masculin', value: 'Masculin' }, { label: 'Féminin', value: 'Feminin' }]"
             select-icon="arrow-down"
             :classes="{wrapper:'flex gap-10 items-center', inner:'flex-[2]', label:'flex-[1]'}"
           />
@@ -97,17 +102,7 @@
             name="residenceRegion"
             v-model="searchFormDatas.residenceRegion"
             @input="$emit('update:searchFormDatas', searchFormDatas)"
-            options="[
-            'Adamaoua', 
-            'Centre', 
-            'Est', 
-            'Extrême-Nord', 
-            'Littoral', 
-            'Nord', 
-            'Nord-Ouest', 
-            'Ouest', 
-            'Sud', 
-            'Sud-Ouest']"
+            :options="['', 'Adamaoua', 'Centre', 'Est', 'Extrême-Nord', 'Littoral', 'Nord', 'Nord-Ouest', 'Ouest', 'Sud', 'Sud-Ouest']"
             select-icon="arrow-down"
             :classes="{wrapper:'flex gap-10 items-center', inner:'flex-[2]', label:'flex-[1]'}"
           />
@@ -119,17 +114,7 @@
             name="residenceOrigin"
             v-model="searchFormDatas.residenceOrigin"
             @input="$emit('update:searchFormDatas', searchFormDatas)"
-            options="[
-            'Adamaoua', 
-            'Centre', 
-            'Est', 
-            'Extrême-Nord', 
-            'Littoral', 
-            'Nord', 
-            'Nord-Ouest', 
-            'Ouest', 
-            'Sud', 
-            'Sud-Ouest']"
+            :options="['', 'Adamaoua', 'Centre', 'Est', 'Extrême-Nord', 'Littoral', 'Nord', 'Nord-Ouest', 'Ouest', 'Sud', 'Sud-Ouest']"
             select-icon="arrow-down"
             :classes="{wrapper:'flex gap-10 items-center', inner:'flex-[2]', label:'flex-[1]'}"
           />
@@ -140,12 +125,15 @@
           </button>
         </FormKit>
       </div>
+    </div>
     </transition>
   </template>
   
   <script setup lang="ts">
   import { FormKit } from '@formkit/vue';
-  
+
+  const emit = defineEmits(['update:searchFormDatas', 'close']);
+
   // Props for data binding and functions
   const props = defineProps({
     isFilterMenuOpen: Boolean,

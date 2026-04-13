@@ -2,7 +2,7 @@ services:
   # Base de données applicative
   postgres-acvg:
     container_name: postgres-acvg
-    image: postgres:16
+    image: postgres:17
     restart: unless-stopped
     environment:
       POSTGRES_DB: atejodb
@@ -91,12 +91,16 @@ services:
       - "8761:8761"
     networks:
       - atejo-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   # Service de configuration (mode natif, dépôt local)
   config-service:
     build:
       context: ./config-service
-      dockerfile: Dockerfile.prod
+      dockerfile: Dockerfile
     container_name: config-service
     restart: unless-stopped
     environment:
@@ -112,6 +116,10 @@ services:
         condition: service_started
     networks:
       - atejo-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   # Passerelle (Gateway)
   gateway-service:
@@ -124,6 +132,9 @@ services:
       - DISCOVERY_SERVICE_URL=http://discovery-service:8761/eureka
       - CONFIG_SERVICE_URL=http://config-service:9999
       - GATEWAY_ALLOWED_ORIGINS=http://localhost
+      - SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://auth.sedcacvg/realms/cacvg
+    extra_hosts:
+      - "auth.sedcacvg:host-gateway"
     ports:
       - "8888:8888"
     depends_on:
@@ -131,10 +142,16 @@ services:
         condition: service_started
     networks:
       - atejo-network
+    deploy:
+      resources:
+        limits:
+          memory: 1G
 
   # Service métier Victimes de Guerre
   war-victims-service:
-    image: atejo-war-victims-service:prod
+    build:
+      context: ./war-victims-service
+      dockerfile: Dockerfile.prod
     container_name: war-victims-service
     restart: unless-stopped
     environment:
@@ -169,7 +186,7 @@ services:
         API_KEYCLOAK_URL: "http://auth.sedcacvg"
         REALM: "cacvg"
         CLIENT_ID: "atejo"
-        CLIENT_SECRET: "${CLIENT_SECRET:-}"
+        CLIENT_SECRET: "Zo2xpch3rddbhv6hfXscGIXOxRo5KwIX"
     container_name: ui-service
     restart: unless-stopped
     ports:

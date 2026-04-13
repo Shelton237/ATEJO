@@ -219,7 +219,7 @@ const formattedLastSync = computed(() =>
     : 'Aucune synchronisation'
 );
 
-const userDisplayName = computed(() => currentUser.value?.userFullname || 'Utilisateur connecté');
+const userDisplayName = computed(() => currentUser.value?.userFullname || currentUser.value?.username || 'Utilisateur connecté');
 const userIdentifier = computed(() => currentUser.value?.username || '---');
 const userInitials = computed(() => {
   const label = currentUser.value?.userFullname || currentUser.value?.username || 'AC';
@@ -248,90 +248,56 @@ const userInitials = computed(() => {
         <Alert v-if="errorMessage" type="error" :message="errorMessage" />
         <Alert v-if="successMessage" type="success" :message="successMessage" />
 
-        <section class="grid gap-6 xl:grid-cols-12">
-          <div class="space-y-6 xl:col-span-8">
-            <div class="bg-white/95 backdrop-blur rounded-2xl shadow-xl border border-slate-100">
-              <div class="flex flex-wrap items-center gap-6 border-b border-slate-100 p-6">
-                <div class="flex-1 min-w-[220px] space-y-2">
-                  <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Agent en session</p>
-                  <p class="text-2xl font-semibold text-slate-900">{{ userDisplayName }}</p>
-                  <p class="text-sm text-slate-500">
-                    Identifiant&nbsp;:
-                    <span class="font-semibold text-default">{{ userIdentifier }}</span>
-                  </p>
-                  <div class="flex flex-wrap items-center gap-4 text-sm text-slate-500">
-                    <span class="inline-flex items-center gap-2">
-                      <span class="inline-flex h-10 w-10 items-center justify-center rounded-full bg-default/10 text-default font-semibold">
-                        {{ userInitials }}
-                      </span>
-                      Profil ANCIEN COMBATTANT
-                    </span>
-                    <span class="hidden sm:inline-flex items-center gap-2">
-                      <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        <section class="grid gap-5 xl:grid-cols-12">
+
+          <!-- ── Colonne principale (formulaire) ── -->
+          <div class="xl:col-span-8 space-y-4">
+
+            <!-- Bande agent minimaliste -->
+            <div class="flex items-center justify-between gap-3 px-1 py-0.5">
+              <div class="flex items-center gap-2.5">
+                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1a2d4a] text-white font-bold text-xs">
+                  {{ userInitials }}
+                </span>
+                <div class="leading-tight">
+                  <p class="text-sm font-semibold text-slate-800">{{ userDisplayName }}</p>
+                  <p class="text-xs text-slate-400 flex items-center gap-1.5">
+                    {{ userIdentifier }}
+                    <span class="inline-flex items-center gap-1">
+                      <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse inline-block"></span>
                       {{ formattedLastSync }}
                     </span>
-                  </div>
-                </div>
-                <div class="flex flex-col gap-2 text-sm text-slate-500">
-                  <span class="text-xs uppercase tracking-[0.2em] text-slate-400">Statistiques</span>
-                  <div class="flex gap-4">
-                    <div class="rounded-xl bg-slate-100 px-4 py-2 text-center">
-                      <p class="text-xs text-slate-500">Total</p>
-                      <p class="text-xl font-semibold text-slate-900">{{ stats.total }}</p>
-                    </div>
-                    <div class="rounded-xl bg-emerald-50 px-4 py-2 text-center">
-                      <p class="text-xs text-emerald-500">En cours</p>
-                      <p class="text-xl font-semibold text-emerald-600">{{ stats.pending }}</p>
-                    </div>
-                    <div class="rounded-xl bg-rose-50 px-4 py-2 text-center">
-                      <p class="text-xs text-rose-500">Rejetés</p>
-                      <p class="text-xl font-semibold text-rose-600">{{ stats.rejected }}</p>
-                    </div>
-                  </div>
+                  </p>
                 </div>
               </div>
-              <div class="p-6">
-                <WarVictimsForm
-                  ref="formRef"
-                  :currentProfile="currentProfile"
-                  :loading="loading"
-                  :isEditing="false"
-                  @submit="(isEditing, profile) => createWarVictim(isEditing, profile)"
-                />
-              </div>
-              <p class="px-6 pb-6 text-center text-xs text-slate-400">
-                © Ministère de la Défense du Cameroun — SED/CAVG · Plateforme ATEJO développée par ZTechnologies
-              </p>
+              <NuxtLink
+                to="/dashboard/veterans"
+                class="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-[#4D6079] hover:text-[#1a2d4a] transition-colors"
+              >
+                <i class="fas fa-list-ul text-[10px]"></i>
+                Voir tous les dossiers
+              </NuxtLink>
             </div>
+
+            <!-- Formulaire -->
+            <div class="rounded-2xl bg-white/95 shadow-md">
+              <WarVictimsForm
+                ref="formRef"
+                :currentProfile="currentProfile"
+                :loading="loading"
+                :isEditing="false"
+                @submit="(isEditing, profile) => createWarVictim(isEditing, profile)"
+              />
+            </div>
+
+            <!-- Copyright -->
+            <p class="text-center text-xs text-slate-400 pb-2">
+              © Ministère de la Défense du Cameroun — SED/CAVG · Plateforme ATEJO développée par ZTechnologies
+            </p>
           </div>
 
-          <aside class="space-y-6 xl:col-span-4">
-            <div class="rounded-2xl border border-slate-100 bg-white/90 p-5 shadow-md">
-              <div class="flex items-start justify-between">
-                <div>
-                  <p class="text-xs uppercase tracking-[0.3em] text-slate-400">Synchronisation</p>
-                  <p class="mt-1 text-lg font-semibold text-slate-900">Suivi des dossiers récents</p>
-                </div>
-                <button
-                  class="btn btn-sm btn-outline border-default/30 text-default hover:bg-default hover:text-white"
-                  :disabled="loading"
-                  @click="loadLatestWarVictims"
-                >
-                  <span v-if="loading" class="loading loading-spinner loading-xs mr-1"></span>
-                  Actualiser
-                </button>
-              </div>
-              <div class="mt-4 space-y-3 text-sm text-slate-600">
-                <p class="flex items-center gap-2">
-                  <span class="h-2 w-2 rounded-full bg-default"></span>
-                  Dernière synchronisation&nbsp;: <span class="font-medium">{{ formattedLastSync }}</span>
-                </p>
-                <p class="flex items-center gap-2">
-                  <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-                  Ces indicateurs reflètent vos créations des dernières heures.
-                </p>
-              </div>
-            </div>
+          <!-- ── Colonne latérale (dossiers récents) ── -->
+          <aside class="xl:col-span-4">
             <WarVictimsList
               :profiles="profiles"
               :loading="loading"
@@ -340,6 +306,7 @@ const userInitials = computed(() => {
               :loadLatestWarVictims="loadLatestWarVictims"
             />
           </aside>
+
         </section>
       </div>
     </main>

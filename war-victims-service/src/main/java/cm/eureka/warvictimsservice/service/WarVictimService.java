@@ -23,6 +23,8 @@ public interface WarVictimService {
     List<WarVictim> getLatestWarVictims();
 
     Optional<WarVictim> getWarVictimByFullname(String fullname);
+    Optional<WarVictim> getWarVictimByFullnameAndRecordType(String fullname, RecordType recordType);
+    Optional<WarVictim> getWarVictimByMatriculeAndRecordType(String matricule, RecordType recordType);
     Page<WarVictim> getDeceasedWarVictims(Pageable pageable);
     Optional<WarVictim> getWarVictimByMatricule(String matricule);
 

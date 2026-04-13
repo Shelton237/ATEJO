@@ -149,16 +149,16 @@ watch(
 </script>
 
 <template>
-  <div class="min-h-screen lg:h-screen relative transition-all">
+  <div class="min-h-screen relative bg-slate-50 transition-all">
     <Header title="Anciens Combattants" />
-    {{ role }}
-    <div class="h-screen pt-[96px] flex relative container">
+    <div class="min-h-screen pt-[96px] flex relative container">
       <!-- Using the FilterSidebar component -->
       <FilterSidebar
         :isFilterMenuOpen="isFilterMenuOpen"
         :searchFormDatas="searchFormDatas"
         :handleSearch="handleSearch"
         @update:searchFormDatas="(newSearchData) => { searchFormDatas.value = newSearchData; handleSearch(); }"
+        @close="isFilterMenuOpen = false"
       />
 
       <!-- Rest of the main template -->
@@ -166,54 +166,65 @@ watch(
         <div class="flex flex-col gap-5 mx-auto">
           <div class="flex items-center justify-between">
             <Breadcrumb title="Anciens Combattants" :links="links" type="veterans" />
-            <div class="button-group flex justify-end mb-4">
-              <button 
-                @click="changeView('table')" 
-                :class="{'mr-2 btn btn-sm text-black btn-primary': currentView === 'table', 'mr-2 btn btn-sm text-black btn-secondary mr-2': currentView !== 'table'}">
-                <IconList class="icon-filter" />
+            <!-- Toolbar -->
+            <div class="flex items-center gap-2">
+              <!-- Vue grille / liste -->
+              <div class="flex items-center p-0.5 bg-slate-100 rounded-xl">
+                <button
+                  @click="changeView('grid')"
+                  class="flex items-center justify-center w-8 h-8 rounded-lg transition-all"
+                  :class="currentView === 'grid' ? 'bg-white shadow-sm text-[#1a2d4a]' : 'text-slate-400 hover:text-slate-600'"
+                  title="Vue grille"
+                >
+                  <IconGrid class="w-4 h-4" />
+                </button>
+                <button
+                  @click="changeView('table')"
+                  class="flex items-center justify-center w-8 h-8 rounded-lg transition-all"
+                  :class="currentView === 'table' ? 'bg-white shadow-sm text-[#1a2d4a]' : 'text-slate-400 hover:text-slate-600'"
+                  title="Vue liste"
+                >
+                  <IconList class="w-4 h-4" />
+                </button>
+              </div>
+
+              <!-- Filtrer -->
+              <button
+                @click="toggleFilter"
+                class="flex items-center gap-1.5 px-3 h-9 rounded-xl border text-sm font-semibold transition-all"
+                :class="isFilterMenuOpen
+                  ? 'border-[#1a2d4a] bg-[#1a2d4a]/5 text-[#1a2d4a]'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-[#4D6079]'"
+              >
+                <IconFilter class="w-3.5 h-3.5" />
+                Filtrer
               </button>
 
-              <button 
-                @click="changeView('grid')" 
-                :class="{'mr-2 btn btn-sm text-black btn-primary': currentView === 'grid', 'mr-2 btn btn-sm text-black btn-secondary': currentView !== 'grid'}">
-                <IconGrid class="icon-filter" />
-              </button>
-
-              <!-- Bouton de filtre visible pour 'operator' et 'admin' -->
-              <button  
-                @click="toggleFilter" 
-                class="mr-2 btn btn-sm text-black bg-white">
-                <span>Filtrer</span>
-                <IconFilter class="icon-filter" />
-              </button>
-
-              <!-- Bouton Ajouter visible uniquement pour 'operator' -->
-              <NuxtLink 
-                to="/dashboard/veterans/form/add" 
-                class="mr-2 btn btn-sm text-black bg-white">
-                <span>Ajouter</span>
-                <IconAdd class="icon-add" />
+              <!-- Ajouter -->
+              <NuxtLink
+                to="/dashboard/veterans/form/add"
+                class="flex items-center gap-1.5 px-3 h-9 rounded-xl bg-[#1a2d4a] text-white text-sm font-semibold hover:bg-[#2a3d5a] shadow-sm shadow-[#1a2d4a]/20 transition-all"
+              >
+                <IconAdd class="w-3.5 h-3.5" />
+                Ajouter
               </NuxtLink>
 
-              <!-- Dropdown for Importing and Exporting - accessible to admin only -->
-              <div v-if="role === 'admin'" class="dropdown dropdown-bottom">
-                <div tabindex="0" role="button" class="mr-2 btn btn-sm text-black bg-white">
-                  <span>Actions</span>
-                  <IconAction />
+              <!-- Actions admin -->
+              <div v-if="role === 'admin'" class="dropdown dropdown-bottom dropdown-end">
+                <div tabindex="0" role="button" class="flex items-center gap-1.5 px-3 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 text-sm font-semibold hover:border-[#4D6079] transition-all cursor-pointer">
+                  <IconAction class="w-3.5 h-3.5" />
+                  Actions
                 </div>
-                <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-box z-[1] w-52 p-2 shadow">
-                  <!-- Import - accessible to admin only -->
-                  <ExcelImporter 
-                    v-if="role === 'admin'" 
-                    @importSuccess="fetchProfiles" 
-                    :recordType="'ANCIEN_COMBATTANT'" 
+                <ul tabindex="0" class="dropdown-content menu bg-base-100 rounded-2xl z-[1] w-52 p-2 shadow-lg border border-slate-100 mt-1">
+                  <ExcelImporter
+                    v-if="role === 'admin'"
+                    @importSuccess="fetchProfiles"
+                    :recordType="'ANCIEN_COMBATTANT'"
                   />
-
-                  <!-- Export - accessible to admin only -->
                   <li v-if="role === 'admin'">
-                    <button @click="exportWarVictims" class="btn btn-sm text-black bg-white">
-                      <span>Exporter</span>
-                      <IconExport /> <!-- Replace with appropriate export icon -->
+                    <button @click="exportWarVictims" class="flex items-center gap-2 text-sm text-slate-700 hover:bg-slate-50 rounded-xl px-3 py-2 w-full">
+                      <IconExport class="w-4 h-4" />
+                      Exporter
                     </button>
                   </li>
                 </ul>
@@ -221,23 +232,27 @@ watch(
             </div>
           </div>
 
-          <div v-if="error" role="alert" class="alert alert-error">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              class="h-6 w-6 shrink-0 stroke-current"
-              fill="none"
-              viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{{ error }}</span>
+          <!-- Erreur -->
+          <Alert v-if="error" type="error" :message="error" />
+
+          <!-- Chargement -->
+          <div v-if="loading" class="flex flex-col items-center justify-center py-20 gap-3 text-slate-400">
+            <span class="loading loading-spinner loading-md text-[#1a2d4a]"></span>
+            <p class="text-sm font-medium">Chargement des dossiers...</p>
           </div>
-          <div v-if="loading" class="loading loading-bars loading-lg mx-auto">Chargement...</div>
-          <div v-if="filterProfiles.length === 0 && !loading" class="no-data-message">
-            <p>Aucune donnée à afficher. Veuillez modifier vos critères de recherche.</p>
+
+          <!-- Empty state -->
+          <div v-if="filterProfiles.length === 0 && !loading" class="flex flex-col items-center justify-center py-20 gap-4 text-center">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center">
+              <i class="fas fa-folder-open text-2xl text-slate-300"></i>
+            </div>
+            <div>
+              <p class="text-base font-semibold text-slate-600">Aucun dossier trouvé</p>
+              <p class="text-sm text-slate-400 mt-1">Modifiez vos critères de recherche ou ajoutez un nouveau dossier.</p>
+            </div>
+            <NuxtLink to="/dashboard/veterans/form/add" class="btn btn-sm bg-[#1a2d4a] text-white hover:bg-[#2a3d5a] border-none">
+              <i class="fas fa-plus mr-1.5"></i> Ajouter un dossier
+            </NuxtLink>
           </div>
 
           <div v-if="currentView === 'grid'" class="grid grid-cols-4 gap-3 flex-1 overflow-scroll">
