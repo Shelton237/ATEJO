@@ -13,10 +13,14 @@
         "@formkit/nuxt": "^1.6.5",
         "@pinia/nuxt": "^0.5.3",
         "@vuepic/vue-datepicker": "^10.0.0",
+        "chart.js": "^4.5.1",
+        "html2canvas": "^1.4.1",
+        "jspdf": "^4.2.1",
         "jwt-decode": "^4.0.0",
         "nuxt": "^3.12.3",
         "pinia": "^2.2.1",
         "vue": "latest",
+        "vue-chartjs": "^5.3.3",
         "vue-datepicker": "^1.3.0"
     },
     "devDependencies": {
